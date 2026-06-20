@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>エステサロン 売上シミュレーター</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1c1a17;--paper:#f3efe6;--paper-deep:#e8e1d3;--line:#cabfa9;
+    --accent:#a8503a;--accent2:#3f6b5e;--gold:#b88a2e;--muted:#6f675a;--shadow:rgba(40,32,22,.12);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Hiragino Mincho ProN","Yu Mincho",serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1180px;margin:0 auto;padding:32px 24px 80px;}
+  .hero{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px;}
+  .eyebrow{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;font-size:12px;
+    letter-spacing:.32em;color:var(--accent);font-weight:700;margin:0 0 10px;}
+  .hero h1{font-size:clamp(28px,4.4vw,46px);line-height:1.18;margin:0;font-weight:600;letter-spacing:.01em;}
+  .hero p{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;color:var(--muted);
+    font-size:14px;line-height:1.8;max-width:720px;margin:14px 0 0;}
+  .controls{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-bottom:14px;}
+  .ctl{background:#fbf9f3;border:1px solid var(--line);border-radius:3px;padding:18px 18px 16px;box-shadow:0 1px 0 var(--shadow);}
+  .ctl .num{font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:11px;letter-spacing:.2em;color:var(--gold);font-weight:700;}
+  .ctl h3{margin:4px 0 14px;font-size:17px;font-weight:600;}
+  .seg{display:flex;gap:6px;}
+  .seg button{flex:1;font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:13px;padding:9px 0;
+    border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:2px;cursor:pointer;transition:.15s;font-weight:600;}
+  .seg button:hover{border-color:var(--accent);color:var(--accent);}
+  .seg button.on{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+  .seg.acc button.on{background:var(--accent);border-color:var(--accent);}
+  .seg.acc2 button.on{background:var(--accent2);border-color:var(--accent2);}
+  .assume{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;background:var(--paper-deep);
+    border:1px dashed var(--line);padding:16px 20px;border-radius:3px;margin-bottom:14px;}
+  .assume .field{font-family:"Hiragino Kaku Gothic ProN",sans-serif;}
+  .assume label{display:block;font-size:11px;letter-spacing:.14em;color:var(--muted);margin-bottom:6px;font-weight:700;}
+  .assume input{width:130px;padding:8px 10px;border:1px solid var(--line);border-radius:2px;font-size:15px;
+    font-family:"Hiragino Kaku Gothic ProN",sans-serif;background:#fff;color:var(--ink);}
+  .assume .note{font-size:12px;color:var(--muted);max-width:300px;line-height:1.7;}
+  .reptable{background:#fbf9f3;border:1px solid var(--line);border-radius:3px;padding:18px 20px;margin-bottom:26px;}
+  .reptable h3{margin:0 0 4px;font-size:15px;font-weight:600;}
+  .reptable .desc{font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:12px;color:var(--muted);margin:0 0 14px;line-height:1.7;}
+  .reptable table{width:100%;border-collapse:collapse;font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:13px;}
+  .reptable th{font-size:11px;letter-spacing:.06em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;font-weight:700;}
+  .reptable td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line);}
+  .reptable td:first-child,.reptable th:first-child{text-align:left;font-weight:700;}
+  .reptable input{width:62px;padding:5px 6px;border:1px solid var(--line);border-radius:2px;text-align:center;
+    font-family:inherit;font-size:13px;background:#fff;}
+  .reptable .rowlab.on{color:var(--accent);}
+  .reptable tr.active{background:var(--paper-deep);}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:30px;}
+  .kpi{background:#fbf9f3;border:1px solid var(--line);border-top:3px solid var(--accent);padding:16px 18px;border-radius:2px;}
+  .kpi:nth-child(2){border-top-color:var(--accent2);}
+  .kpi:nth-child(3){border-top-color:var(--gold);}
+  .kpi:nth-child(4){border-top-color:var(--ink);}
+  .kpi .k{font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700;}
+  .kpi .v{font-size:26px;font-weight:600;margin-top:6px;letter-spacing:.01em;}
+  .kpi .v small{font-size:14px;color:var(--muted);font-weight:400;}
+  .panel{background:#fbf9f3;border:1px solid var(--line);border-radius:3px;padding:22px 22px 16px;margin-bottom:24px;}
+  .panel h2{font-size:18px;margin:0 0 4px;font-weight:600;}
+  .panel .sub{font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:12.5px;color:var(--muted);margin:0 0 16px;}
+  .panelhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+  .panelhead .sub{margin-bottom:16px;}
+  .viewtoggle{display:flex;border:1px solid var(--ink);border-radius:2px;overflow:hidden;flex-shrink:0;}
+  .viewtoggle button{padding:8px 14px;border:none;background:#fff;color:var(--muted);cursor:pointer;
+    font-size:12.5px;font-weight:600;font-family:"Hiragino Kaku Gothic ProN",sans-serif;}
+  .viewtoggle button.on{background:var(--ink);color:var(--paper);}
+  .chartbox{position:relative;height:380px;}
+  table.data{width:100%;border-collapse:collapse;font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:13px;}
+  table.data th,table.data td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);}
+  table.data th:first-child,table.data td:first-child{text-align:left;}
+  table.data thead th{font-size:11px;letter-spacing:.08em;color:var(--muted);border-bottom:2px solid var(--ink);}
+  table.data tbody tr:hover{background:var(--paper-deep);}
+  table.data tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:none;}
+  .legend{display:flex;gap:20px;font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:12px;color:var(--muted);margin-top:10px;}
+  .legend span{display:inline-flex;align-items:center;gap:7px;}
+  .swatch{width:14px;height:14px;border-radius:2px;display:inline-block;}
+  .foot{font-family:"Hiragino Kaku Gothic ProN",sans-serif;font-size:11.5px;color:var(--muted);line-height:1.8;border-top:1px solid var(--line);padding-top:16px;}
+  .foot b{color:var(--ink);}
+  @media(max-width:820px){.controls{grid-template-columns:1fr;}.kpis{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <p class="eyebrow">Salon Revenue Simulator</p>
+    <h1>新規・リピート・物販<br>── 売上はどう積み上がるか</h1>
+    <p>3つのレバーを切り替えると、12ヶ月の売上の積み上がりが即座に変わります。リピートは、来店回数が増えるほど定着率が上がる、実態に沿ったコホート方式。来店回数別の定着率テーブルは下で確認・編集できます。</p>
+  </header>
+  <div class="controls">
+    <div class="ctl"><div class="num">LEVER 01</div>
+      <h3>新規獲得数 <small style="font-weight:400;color:var(--muted);font-family:sans-serif;font-size:12px;">／月</small></h3>
+      <div class="seg" data-group="new"><button data-val="5">5人</button><button data-val="10" class="on">10人</button><button data-val="15">15人</button></div></div>
+    <div class="ctl"><div class="num">LEVER 02</div>
+      <h3>リピート水準 <small style="font-weight:400;color:var(--muted);font-family:sans-serif;font-size:12px;">初回→2回目</small></h3>
+      <div class="seg acc" data-group="rep"><button data-val="low">30%</button><button data-val="mid" class="on">60%</button><button data-val="high">80%</button></div></div>
+    <div class="ctl"><div class="num">LEVER 03</div>
+      <h3>物販比率 <small style="font-weight:400;color:var(--muted);font-family:sans-serif;font-size:12px;">購入率</small></h3>
+      <div class="seg acc2" data-group="goods"><button data-val="0" class="on">0%</button><button data-val="0.3">30%</button><button data-val="0.6">60%</button></div></div>
+  </div>
+  <div class="assume">
+    <div class="field"><label>施術単価（円／回）</label><input type="number" id="priceTreat" value="8000" step="500"></div>
+    <div class="field"><label>物販単価（円／回）</label><input type="number" id="priceGoods" value="10000" step="500"></div>
+    <div class="field"><label>シミュレーション月数</label><input type="number" id="months" value="12" min="3" max="36"></div>
+    <p class="note">※ 物販比率は「来店客のうち購入する割合」、各単価は実態にあわせて書きかえ可能です。</p>
+  </div>
+  <div class="reptable">
+    <h3>来店回数別 定着率テーブル（%）</h3>
+    <p class="desc">「2回目」＝ 初回客が翌月2回目に来る率。回数が進むほど定着率が上がる逓増設計（エステ業界の実態に準拠）。<b>現在選択中の行がシミュレーションに反映されます。</b>数値は直接書きかえ可能です。</p>
+    <table id="repTable">
+      <thead><tr><th>水準</th><th>2回目</th><th>3回目</th><th>4回目</th><th>5回目以降</th></tr></thead>
+      <tbody>
+        <tr data-tier="low"><td class="rowlab">30%水準（業界平均寄り）</td>
+          <td><input type="number" data-t="low" data-i="0" value="30"></td><td><input type="number" data-t="low" data-i="1" value="50"></td>
+          <td><input type="number" data-t="low" data-i="2" value="60"></td><td><input type="number" data-t="low" data-i="3" value="65"></td></tr>
+        <tr data-tier="mid" class="active"><td class="rowlab on">60%水準（標準目標）</td>
+          <td><input type="number" data-t="mid" data-i="0" value="60"></td><td><input type="number" data-t="mid" data-i="1" value="70"></td>
+          <td><input type="number" data-t="mid" data-i="2" value="78"></td><td><input type="number" data-t="mid" data-i="3" value="82"></td></tr>
+        <tr data-tier="high"><td class="rowlab">80%水準（優良サロン）</td>
+          <td><input type="number" data-t="high" data-i="0" value="80"></td><td><input type="number" data-t="high" data-i="1" value="85"></td>
+          <td><input type="number" data-t="high" data-i="2" value="88"></td><td><input type="number" data-t="high" data-i="3" value="90"></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">最終月の来店客数</div><div class="v" id="kpiVisit">—</div></div>
+    <div class="kpi"><div class="k">最終月 月商</div><div class="v" id="kpiMonth">—</div></div>
+    <div class="kpi"><div class="k">物販構成比（最終月）</div><div class="v" id="kpiGoodsRatio">—</div></div>
+    <div class="kpi"><div class="k">累計売上（全期間）</div><div class="v" id="kpiTotal">—</div></div>
+  </div>
+  <div class="panel">
+    <div class="panelhead">
+      <div>
+        <h2>月次売上の積み上がり</h2>
+        <p class="sub" id="chartSub">新規客とリピーター客の売上構成。バー上の数値はリピーター比率、折れ線は来店客数。</p>
+      </div>
+      <div class="viewtoggle" id="viewToggle">
+        <button data-view="seg" class="on">新規／リピーター</button>
+        <button data-view="type">施術／物販</button>
+      </div>
+    </div>
+    <div class="chartbox"><canvas id="chart"></canvas></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  <div class="panel">
+    <h2>数値表</h2>
+    <p class="sub">月ごとの内訳。コピーしてそのまま資料に貼れます。</p>
+    <div style="overflow-x:auto;">
+    <table class="data" id="tbl">
+      <thead><tr><th>月</th><th>来店客数</th><th>うち新規</th><th>うちリピート</th><th>新規売上</th><th>リピーター売上</th><th>リピ比率</th><th>月商</th><th>累計</th></tr></thead>
+      <tbody></tbody><tfoot></tfoot></table></div>
+  </div>
+  <p class="foot">
+    <b>計算ロジック（仮置き）</b><br>
+    ・<b>コホート方式</b>：来店客が「次に何回目を迎えるか」で区分し、回数別の定着率を掛けて翌月の来店者を算出。回を重ねるほど定着率が上がるため、低リピートは早く頭打ち、高リピートは長く伸び続ける。<br>
+    ・物販売上＝来店客数 × 物販比率 × 物販単価。施術売上＝来店客数 × 施術単価。<br>
+    ・<b>業界実態の根拠</b>：エステの初回→2回目リピートは業界平均約20%、目標60%、優良80%以上。実績、回数が進むと定着率が上がる構造は飲食店データとも共通。<br>
+    ※ 季節変動・割引・解約の個別事情は未反映。構造比較のための簡易モデルです。
+  </p>
+</div>
+<script>
+const REP_DEFAULT={low:[0.30,0.50,0.60,0.65],mid:[0.60,0.70,0.78,0.82],high:[0.80,0.85,0.88,0.90]};
+const repTable={low:[...REP_DEFAULT.low],mid:[...REP_DEFAULT.mid],high:[...REP_DEFAULT.high]};
+const state={new:10,rep:'mid',goods:0,view:'seg'};
+function rate(tier,visitNo){const t=repTable[tier];const idx=Math.min(visitNo-2,t.length-1);return t[idx];}
+document.querySelectorAll('.seg').forEach(seg=>{
+  seg.addEventListener('click',e=>{
+    if(e.target.tagName!=='BUTTON')return;
+    seg.querySelectorAll('button').forEach(b=>b.classList.remove('on'));
+    e.target.classList.add('on');
+    const g=seg.dataset.group,v=e.target.dataset.val;
+    state[g]=(g==='goods'||g==='new')?parseFloat(v):v;
+    if(g==='rep')highlightRow();
+    render();
+  });
+});
+function highlightRow(){
+  document.querySelectorAll('#repTable tbody tr').forEach(tr=>{
+    const on=tr.dataset.tier===state.rep;
+    tr.classList.toggle('active',on);
+    tr.querySelector('.rowlab').classList.toggle('on',on);
+  });
+}
+document.querySelectorAll('#repTable input').forEach(inp=>{
+  inp.addEventListener('input',e=>{
+    const t=e.target.dataset.t,i=+e.target.dataset.i;
+    repTable[t][i]=(+e.target.value||0)/100;render();
+  });
+});
+['priceTreat','priceGoods','months'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+document.getElementById('viewToggle').addEventListener('click',e=>{
+  if(e.target.tagName!=='BUTTON')return;
+  document.querySelectorAll('#viewToggle button').forEach(b=>b.classList.remove('on'));
+  e.target.classList.add('on');
+  state.view=e.target.dataset.view;
+  render();
+});
+function simulate(){
+  const pT=+document.getElementById('priceTreat').value||0;
+  const pG=+document.getElementById('priceGoods').value||0;
+  const M=Math.max(1,Math.min(36,+document.getElementById('months').value||12));
+  const perHead=pT+state.goods*pG;
+  let cohorts={};const rows=[];let cumul=0;
+  for(let m=1;m<=M;m++){
+    let visit=0,rep=0,next={};
+    visit+=state.new;
+    next[2]=(next[2]||0)+state.new*rate(state.rep,2);
+    for(const k in cohorts){
+      const vno=+k,people=cohorts[k];
+      visit+=people;rep+=people;
+      next[vno+1]=(next[vno+1]||0)+people*rate(state.rep,vno+1);
+    }
+    cohorts=next;
+    const treat=visit*pT,goods=visit*state.goods*pG,month=treat+goods;
+    const newRev=state.new*perHead;
+    const repRev=rep*perHead;
+    const repShare=month>0?repRev/month*100:0;
+    cumul+=month;
+    rows.push({m,visit,nw:state.new,rep,treat,goods,newRev,repRev,repShare,month,cumul});
+  }
+  return rows;
+}
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const num=n=>n.toLocaleString('ja-JP',{maximumFractionDigits:1});
+let chart;
+function render(){
+  const rows=simulate();const last=rows[rows.length-1];
+  const gr=last.month>0?(last.goods/last.month*100):0;
+  document.getElementById('kpiVisit').innerHTML=num(last.visit)+'<small> 人</small>';
+  document.getElementById('kpiMonth').innerHTML=yen(last.month);
+  document.getElementById('kpiGoodsRatio').innerHTML=gr.toFixed(1)+'<small> %</small>';
+  document.getElementById('kpiTotal').innerHTML=yen(last.cumul);
+
+  const tb=document.querySelector('#tbl tbody');
+  tb.innerHTML=rows.map(r=>`<tr><td>${r.m}月目</td><td>${num(r.visit)}</td><td>${num(r.nw)}</td><td>${num(r.rep)}</td>
+    <td>${yen(r.newRev)}</td><td>${yen(r.repRev)}</td><td>${r.repShare.toFixed(0)}%</td><td>${yen(r.month)}</td><td>${yen(r.cumul)}</td></tr>`).join('');
+  document.querySelector('#tbl tfoot').innerHTML=`<tr><td>合計</td><td>—</td><td>—</td><td>—</td>
+    <td>${yen(rows.reduce((s,r)=>s+r.newRev,0))}</td><td>${yen(rows.reduce((s,r)=>s+r.repRev,0))}</td>
+    <td>${(rows.reduce((s,r)=>s+r.repRev,0)/last.cumul*100||0).toFixed(0)}%</td>
+    <td>${yen(last.cumul)}</td><td>${yen(last.cumul)}</td></tr>`;
+
+  const labels=rows.map(r=>r.m+'月');
+  const css=getComputedStyle(document.documentElement);
+  const cA=css.getPropertyValue('--accent').trim(),cB=css.getPropertyValue('--accent2').trim(),
+        cG=css.getPropertyValue('--gold').trim(),ink=css.getPropertyValue('--ink').trim();
+
+  let barDatasets,legendHTML;
+  if(state.view==='seg'){
+    document.getElementById('chartSub').textContent='新規客とリピーター客の売上構成。バー上の数値はリピーター比率、折れ線は来店客数。';
+    barDatasets=[
+      {type:'bar',label:'新規売上',data:rows.map(r=>Math.round(r.newRev)),backgroundColor:cA,stack:'s',yAxisID:'y',borderRadius:1},
+      {type:'bar',label:'リピーター売上',data:rows.map(r=>Math.round(r.repRev)),backgroundColor:cB,stack:'s',yAxisID:'y',borderRadius:1}
+    ];
+    legendHTML=`<span><i class="swatch" style="background:${cA}"></i>新規売上</span>
+      <span><i class="swatch" style="background:${cB}"></i>リピーター売上</span>
+      <span><i class="swatch" style="background:${cG}"></i>来店客数（右軸）</span>`;
+  }else{
+    document.getElementById('chartSub').textContent='施術売上（下）＋物販売上（上）の積み上がり。折れ線は来店客数。';
+    barDatasets=[
+      {type:'bar',label:'施術売上',data:rows.map(r=>Math.round(r.treat)),backgroundColor:cA,stack:'s',yAxisID:'y',borderRadius:1},
+      {type:'bar',label:'物販売上',data:rows.map(r=>Math.round(r.goods)),backgroundColor:cB,stack:'s',yAxisID:'y',borderRadius:1}
+    ];
+    legendHTML=`<span><i class="swatch" style="background:${cA}"></i>施術売上</span>
+      <span><i class="swatch" style="background:${cB}"></i>物販売上</span>
+      <span><i class="swatch" style="background:${cG}"></i>来店客数（右軸）</span>`;
+  }
+  document.getElementById('legend').innerHTML=legendHTML;
+
+  const ratioLabel={
+    id:'ratioLabel',
+    afterDatasetsDraw(c){
+      if(state.view!=='seg')return;
+      const{ctx,scales:{y}}=c;
+      ctx.save();
+      ctx.font='600 11px "Hiragino Kaku Gothic ProN",sans-serif';
+      ctx.fillStyle=ink;ctx.textAlign='center';
+      const meta=c.getDatasetMeta(0);
+      rows.forEach((r,i)=>{
+        const bar=meta.data[i];if(!bar)return;
+        const yTop=y.getPixelForValue(r.month);
+        ctx.fillText(r.repShare.toFixed(0)+'%',bar.x,yTop-6);
+      });
+      ctx.restore();
+    }
+  };
+
+  if(chart)chart.destroy();
+  chart=new Chart(document.getElementById('chart'),{
+    data:{labels,datasets:[...barDatasets,
+      {type:'line',label:'来店客数',data:rows.map(r=>+r.visit.toFixed(1)),borderColor:cG,backgroundColor:cG,
+        yAxisID:'y1',tension:.3,borderWidth:2.5,pointRadius:3,pointBackgroundColor:cG}
+    ]},
+    plugins:[ratioLabel],
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      layout:{padding:{top:18}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.yAxisID==='y1'?
+        ' 来店客数: '+c.parsed.y+'人':' '+c.dataset.label+': '+yen(c.parsed.y)}}},
+      scales:{
+        y:{stacked:true,position:'left',grid:{color:'rgba(0,0,0,.06)'},
+          ticks:{callback:v=>v>=10000?(v/10000)+'万':v,color:ink,font:{family:'sans-serif'}},
+          title:{display:true,text:'売上（円）',color:ink,font:{family:'sans-serif',size:11}}},
+        y1:{stacked:false,position:'right',grid:{drawOnChartArea:false},beginAtZero:true,
+          ticks:{color:cG,font:{family:'sans-serif'}},
+          title:{display:true,text:'来店客数（人）',color:cG,font:{family:'sans-serif',size:11}}},
+        x:{grid:{display:false},ticks:{color:ink,font:{family:'sans-serif'}}}
+      }}
+  });
+}
+highlightRow();render();
+</script>
+</body>
+</html>
